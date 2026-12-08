@@ -11,3 +11,6 @@ ktor:
       - com.utahfoodbank.routes.DriverRouteKt.configureDriverRoute
       - com.utahfoodbank.routes.RouteRoutesKt.configureRoutes
       - com.utahfoodbank.routes.DeliveryRoutesKt.configureDeliveryRoutes
+      - com.utahfoodbank.routes.DriverCenterRoutesKt.configureDriverCenterRoutes
+      - com.utahfoodbank.routes.ZipCenterRoutesKt.configureZipCenterRoutes
+      - com.utahfoodbank.routes.DriverAssignmentRoutesKt.configureDriverAssignmentRoutes

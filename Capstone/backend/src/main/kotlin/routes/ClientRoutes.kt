@@ -14,6 +14,9 @@ import com.utahfoodbank.database.updateClientCoordinates
 import com.utahfoodbank.services.GeocodingService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.utahfoodbank.model.BatchGeocodeRequest
+import com.utahfoodbank.model.BatchGeocodeResponse
+import kotlinx.coroutines.CancellationException
 
 
 fun Application.configureRouting() {
@@ -136,6 +139,126 @@ fun Application.configureRouting() {
                 )
             }
         }
+
+
+        // POST: Geocode multiple selected clients
+        // Example: POST /clients/geocode-batch
+        post("/clients/geocode-batch") {
+
+            // Receive the list of client IDs from React
+            val request = call.receive<BatchGeocodeRequest>()
+
+            // Validate the number of clients and their IDs
+            if (
+                request.clientIds.isEmpty() ||
+                request.clientIds.size > 10 ||
+                request.clientIds.any { it <= 0 } ||
+                request.clientIds.distinct().size != request.clientIds.size
+            ) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    "Provide 1 to 10 unique, positive client IDs"
+                )
+                return@post
+            }
+
+            // Read and validate the state abbreviation
+            val state = request.state.trim().uppercase()
+
+            if (!Regex("[A-Z]{2}").matches(state)) {
+                call.respond(
+                    HttpStatusCode.BadRequest,
+                    "Invalid state code"
+                )
+                return@post
+            }
+
+            // Get clients from our SQLite database
+            val clientsById = getClients().associateBy { it.clientId }
+
+            var geocoded = 0
+            var skipped = 0
+
+            // Store IDs that could not be geocoded
+            val failedIds = mutableListOf<Int>()
+
+            // Process clients one at a time
+            for (clientId in request.clientIds) {
+
+                val client = clientsById[clientId]
+
+                // Client does not exist
+                if (client == null) {
+                    failedIds.add(clientId)
+                    continue
+                }
+
+                // Skip clients with existing coordinates
+                if (client.latitude != null &&
+                    client.longitude != null
+                ) {
+                    skipped++
+                    continue
+                }
+
+                // Build the full address for the Census API
+                val fullAddress = listOf(
+                    client.clientAddress,
+                    client.clientCity,
+                    state,
+                    client.clientZipCode
+                ).joinToString(", ")
+
+                try {
+                    // Run blocking HTTP request on I/O dispatcher
+                    val coordinates = withContext(Dispatchers.IO) {
+                        GeocodingService.geocode(fullAddress)
+                    }
+
+                    // Census API did not find a matching address
+                    if (coordinates == null) {
+                        failedIds.add(clientId)
+                        continue
+                    }
+
+                    // Save the coordinates to SQLite
+                    val updatedRows = updateClientCoordinates(
+                        clientId = clientId,
+                        latitude = coordinates.latitude,
+                        longitude = coordinates.longitude
+                    )
+
+                    if (updatedRows == 1) {
+                        geocoded++
+                    } else {
+                        failedIds.add(clientId)
+                    }
+
+                } catch (e: CancellationException) {
+                    throw e
+
+                } catch (e: Exception) {
+                    // Log failures without stopping the batch
+                    call.application.environment.log.error(
+                        "Failed to geocode client $clientId",
+                        e
+                    )
+
+                    failedIds.add(clientId)
+                }
+            }
+
+            // Return results to React
+            call.respond(
+                HttpStatusCode.OK,
+                BatchGeocodeResponse(
+                    geocoded = geocoded,
+                    skipped = skipped,
+                    failedClientIds = failedIds
+                )
+            )
+        }
+
 
 
         // delete
