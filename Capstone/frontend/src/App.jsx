@@ -17,7 +17,7 @@ function App() {
     return (
         <div className="container mt-4">
 
-            <h1>Utah Food Bank Routing System </h1>
+            <h1> Route4Me </h1>
             {/* Navigation menu */}
             <nav className="nav nav-pills my-4">
                 <NavLink className="nav-link" to="/dashboard">

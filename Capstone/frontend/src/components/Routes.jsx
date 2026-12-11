@@ -1,4 +1,5 @@
-
+import DeliveryImport from "./DeliveryImport";
+import RouteAssignmentMap from "./RouteAssignmentMap";
 import { useState, useEffect } from "react";
 
 // Ktor backend endpoints
@@ -448,6 +449,18 @@ function DeliveryRoutes() {
         } finally {
             setSaving(false);
         }
+
+    }
+
+    // Refresh routes and selected route deliveries after CSV import
+    async function handleDeliveryImported() {
+        await loadRoutes();
+
+        // Refresh stops if the administrator has selected a route
+        if (selectedRouteId) {
+            const updatedDeliveries = await fetchDeliveries(selectedRouteId);
+            setDeliveries(updatedDeliveries);
+        }
     }
 
     return (
@@ -470,6 +483,12 @@ function DeliveryRoutes() {
                     {message}
                 </div>
             )}
+
+            {/* Import deliveries and refresh the Routes page */}
+            <DeliveryImport onImported={handleDeliveryImported} />
+
+            {/* Visualize saved delivery assignments */}
+            <RouteAssignmentMap />
 
             {/* CREATE ROUTE FORM */}
             <div className="card mb-4">
