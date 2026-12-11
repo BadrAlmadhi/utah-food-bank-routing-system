@@ -15,5 +15,8 @@ data class Client(
     val longitude: Double? = null,
 
     // SQLite automatically generates the client ID.
-    val clientId: Int = 0
+    val clientId: Int = 0,
+
+    val deliveryWeek: Int? = null
+
 )

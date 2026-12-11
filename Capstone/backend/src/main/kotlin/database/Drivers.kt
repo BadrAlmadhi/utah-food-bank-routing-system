@@ -21,6 +21,7 @@ object Drivers : Table<Nothing>("drivers") {
     val driverEmail = varchar("driverEmail")
     val driverPhoneNumber = varchar("driverPhoneNumber")
     val vanNumber = varchar("vanNumber")
+    val maxStops = int("max_stops")
 }
 
 
@@ -34,7 +35,8 @@ fun getDrivers(): List<Driver> {
                 driverName = row[Drivers.driverName]!!,
                 driverEmail = row[Drivers.driverEmail]!!,
                 driverPhoneNumber = row[Drivers.driverPhoneNumber]!!,
-                vanNumber = row[Drivers.vanNumber]!!
+                vanNumber = row[Drivers.vanNumber]!!,
+                maxStops = row[Drivers.maxStops]!!,
             )
         }
 }
@@ -44,11 +46,17 @@ fun getDrivers(): List<Driver> {
 // Insert
 // no Id SQLite generate id automatically
 fun addDriver(driver: Driver) {
+
+    require(driver.maxStops > 0) {
+        "Driver capacity must be greater than zero"
+    }
+
     database.insert(Drivers) {
         set(Drivers.driverName, driver.driverName)
         set(Drivers.driverEmail, driver.driverEmail)
         set(Drivers.driverPhoneNumber, driver.driverPhoneNumber)
         set(Drivers.vanNumber, driver.vanNumber)
+        set(Drivers.maxStops, driver.maxStops)
     }
 }
 
@@ -66,8 +74,9 @@ fun updateDriver(driverId: Int, driver: Driver): Int {
         set(Drivers.driverEmail, driver.driverEmail)
         set(Drivers.driverPhoneNumber, driver.driverPhoneNumber)
         set(Drivers.vanNumber, driver.vanNumber)
+        set(Drivers.maxStops, driver.maxStops)
 
-      // only update matched id
+        // only update matched id
         where {
             it.id eq driverId
         }

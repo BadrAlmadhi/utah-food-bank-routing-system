@@ -34,6 +34,9 @@ object Clients : Table<Nothing>("clients") {
     // These must match our SQLite column names
     val latitude = double("latitude")
     val longitude = double("longitude")
+
+    // Client's assigned delivery service week
+    val deliveryWeek = int("delivery_week")
 }
 
 
@@ -55,7 +58,9 @@ fun getClients(): List<Client> {
                 // NEW: Read coordinates from SQLite
                 // Unlike clientId, these may be NULL
                 latitude = row[Clients.latitude],
-                longitude = row[Clients.longitude]
+                longitude = row[Clients.longitude],
+                deliveryWeek = row[Clients.deliveryWeek]
+
             )
         }
 }
@@ -75,6 +80,7 @@ fun addClient(client: Client) {
         // SQLite accepts NULL for these columns
         set(Clients.latitude, client.latitude)
         set(Clients.longitude, client.longitude)
+        set(Clients.deliveryWeek, client.deliveryWeek)
     }
 }
 
@@ -111,6 +117,10 @@ fun updateClient(clientId: Int, client: Client): Int {
         set(Clients.clientAddress, client.clientAddress)
         set(Clients.clientCity, client.clientCity)
         set(Clients.clientZipCode, client.clientZipCode)
+        set(
+            Clients.deliveryWeek,
+            client.deliveryWeek ?: existingClient.deliveryWeek
+        )
 
         if (addressChanged) {
 

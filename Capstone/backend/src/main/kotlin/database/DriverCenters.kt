@@ -6,7 +6,7 @@ import java.sql.DriverManager
 
 // Uses the same database file as the existing backend.
 // Run Ktor from the backend directory.
-private const val DB_URL = "jdbc:sqlite:utahfoodbank.db"
+private val DB_URL = DatabaseConfig.url
 
 // Create a connection with foreign-key enforcement enabled
 private fun openDriverCenterConnection(): java.sql.Connection {

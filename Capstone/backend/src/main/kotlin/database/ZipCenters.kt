@@ -7,7 +7,8 @@ import java.sql.Connection
 import java.sql.DriverManager
 import java.util.zip.ZipFile
 
-private const val ZIP_DB_URL = "jdbc:sqlite:utahfoodbank.db"
+
+private val ZIP_DB_URL = DatabaseConfig.url
 
 // Open a connection to our existing SQLite database
 private fun openZipConnection(): Connection {

@@ -21,6 +21,12 @@ object Deliveries : Table<Nothing>("deliveries") {
     val clientId = int("clientId")
     val stopOrder = int("stopOrder")
     val status = varchar("status")
+
+    // Unique identifier for a CSV-imported delivery
+    val importKey = varchar("import_key")
+
+    // NEW: Delivery service week (1–5)
+    val deliveryWeek = int("delivery_week")
 }
 
 // get deliveries
@@ -161,3 +167,55 @@ fun reorderDeliveries(
         }
     }
 }
+
+// Check whether a delivery was already imported
+fun importedDeliveryExists(importKey: String): Boolean {
+
+    return database
+        .from(Deliveries)
+        .select(Deliveries.id)
+        .where { Deliveries.importKey eq importKey }
+        .iterator()
+        .hasNext()
+}
+
+
+
+// Insert one delivery safely using its unique CSV import key.
+//
+// Returns true if inserted.
+// Returns false if the import key already exists.
+
+fun addImportedDelivery(
+    routeId: Int,
+    clientId: Int,
+    stopOrder: Int,
+    importKey: String
+): Boolean {
+
+    require(routeId > 0) { "Invalid route ID" }
+    require(clientId > 0) { "Invalid client ID" }
+    require(stopOrder > 0) { "Stop order must be positive" }
+    require(importKey.isNotBlank()) { "Import key cannot be blank" }
+
+    // Use the existing SQLite database connection
+    return database.useTransaction {
+
+        // Check if the delivery was already imported
+        if (importedDeliveryExists(importKey)) {
+            return@useTransaction false
+        }
+
+        // Insert the delivery
+        val insertedRows = database.insert(Deliveries) {
+            set(it.routeId, routeId)
+            set(it.clientId, clientId)
+            set(it.stopOrder, stopOrder)
+            set(it.status, "Pending")
+            set(it.importKey, importKey)
+        }
+
+        insertedRows == 1
+    }
+}
+
